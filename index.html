@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>十文字中学校 バスアプリ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col pb-6">
+
+    <!-- ヘッダー（スマホ向けに高さを抑えたスリム設計） -->
+    <header class="bg-indigo-900 text-white shadow-xs sticky top-0 z-40">
+        <div class="max-w-4xl mx-auto px-3 py-2 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="p-1 bg-white text-indigo-950 rounded-md">
+                    <i data-lucide="bus" class="w-4.5 h-4.5"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm font-black tracking-tight leading-none">十文字中 バスアプリ</h1>
+                    <span class="text-[9px] text-indigo-200">乗車申請・点呼</span>
+                </div>
+            </div>
+            <!-- 日付表示（省スペース） -->
+            <div class="flex items-center space-x-1 bg-indigo-950/80 px-2 py-1 rounded border border-indigo-700">
+                <i data-lucide="calendar" class="w-3 h-3 text-indigo-300"></i>
+                <input type="date" id="target-date" class="bg-transparent text-white text-[10px] font-bold focus:outline-none cursor-pointer w-24" />
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ (スマホ対応 縦並び1カラム・タブレット以上で左右2カラム) -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-3 py-3 space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            
+            <!-- ================= 左カラム：コンパクト乗車申請 ================= -->
+            <section class="md:col-span-5">
+                <div class="bg-white rounded-xl shadow-xs border border-slate-200 p-3.5 space-y-3">
+                    <div class="flex items-center space-x-1.5 pb-1.5 border-b border-slate-100">
+                        <i data-lucide="edit-3" class="w-4 h-4 text-indigo-600"></i>
+                        <h2 class="text-xs font-bold text-slate-700">乗車を申請する</h2>
+                    </div>
+
+                    <form id="student-booking-form" class="space-y-3">
+                        <!-- お名前入力 -->
+                        <div>
+                            <input type="text" id="student-name" required placeholder="お名前を入力（例：十文字）" 
+                                class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 focus:border-indigo-500 focus:ring-0 focus:outline-none transition bg-slate-50">
+                        </div>
+
+                        <!-- 便の選択（スマホ最適化ミニサイズ：午後2, 3, 4便に変更） -->
+                        <div class="space-y-2">
+                            <!-- 2分割の超軽量パネル -->
+                            <div class="grid grid-cols-1 sm:grid-cols-1 gap-2">
+                                
+                                <!-- 午前 (行き) -->
+                                <div class="bg-amber-50/50 p-2 rounded-lg border border-amber-100 flex items-center justify-between">
+                                    <span class="text-[10px] font-bold text-amber-800 flex items-center gap-1">
+                                        <i data-lucide="sun" class="w-3 h-3 text-amber-500"></i>
+                                        午前 (行き)
+                                    </span>
+                                    <!-- 午前 1便 -->
+                                    <label class="relative flex items-center px-2 py-1 bg-white border border-slate-200 rounded cursor-pointer transition select-none" id="label-morning_1">
+                                        <input type="radio" name="target-bus" value="morning_1" required class="w-3 h-3 text-indigo-600">
+                                        <span class="ml-1 text-[11px] font-bold text-slate-700">朝 1便 (08:00)</span>
+                                    </label>
+                                </div>
+
+                                <!-- 午後 (帰り) -->
+                                <div class="bg-indigo-50/40 p-2 rounded-lg border border-indigo-100 space-y-1.5">
+                                    <span class="block text-[10px] font-bold text-indigo-800 flex items-center gap-1">
+                                        <i data-lucide="moon" class="w-3 h-3 text-indigo-500"></i>
+                                        午後 (帰り)
+                                    </span>
+                                    
+                                    <div class="grid grid-cols-3 gap-1.5">
+                                        <!-- 午後 2便 (旧3便) -->
+                                        <label class="relative flex flex-col items-center justify-center py-1 bg-white border border-slate-200 rounded cursor-pointer transition text-center select-none" id="label-afternoon_2">
+                                            <input type="radio" name="target-bus" value="afternoon_2" class="w-3 h-3 text-indigo-600 mb-0.5">
+                                            <span class="text-[10px] font-bold text-slate-700">2便</span>
+                                            <span class="text-[8px] text-slate-400">14:30</span>
+                                        </label>
+
+                                        <!-- 午後 3便 (旧4便) -->
+                                        <label class="relative flex flex-col items-center justify-center py-1 bg-white border border-slate-200 rounded cursor-pointer transition text-center select-none" id="label-afternoon_3">
+                                            <input type="radio" name="target-bus" value="afternoon_3" class="w-3 h-3 text-indigo-600 mb-0.5">
+                                            <span class="text-[10px] font-bold text-slate-700">3便</span>
+                                            <span class="text-[8px] text-slate-400">16:00</span>
+                                        </label>
+
+                                        <!-- 午後 4便 (旧5便) -->
+                                        <label class="relative flex flex-col items-center justify-center py-1 bg-white border border-slate-200 rounded cursor-pointer transition text-center select-none" id="label-afternoon_4">
+                                            <input type="radio" name="target-bus" value="afternoon_4" class="w-3 h-3 text-indigo-600 mb-0.5">
+                                            <span class="text-[10px] font-bold text-slate-700">4便</span>
+                                            <span class="text-[8px] text-slate-400">17:30</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- 申請ボタン -->
+                        <button type="submit" class="w-full bg-indigo-600 active:bg-indigo-700 hover:bg-indigo-700 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center space-x-1 transition shadow-xs">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                            <span>このバスに申請する</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ================= 右カラム：本日の乗車状況＆名簿 ================= -->
+            <section class="md:col-span-7 space-y-3">
+                
+                <!-- 本日の乗車予定人数 (極小サマリー) -->
+                <div class="bg-indigo-50 rounded-xl p-2.5 border border-indigo-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[10px] font-bold text-indigo-950 flex items-center space-x-1">
+                            <i data-lucide="users" class="w-3.5 h-3.5 text-indigo-700"></i>
+                            <span>本日乗車する人数</span>
+                        </span>
+                    </div>
+                    <!-- 各便の人数表示 -->
+                    <div class="grid grid-cols-4 gap-1.5 text-center">
+                        <div class="bg-white/90 rounded border border-amber-200 py-1">
+                            <span class="block text-[8px] font-bold text-amber-800">朝1便</span>
+                            <span id="stat-morning_1" class="text-xs font-black text-amber-900">0</span><span class="text-[8px] text-amber-700 font-bold">人</span>
+                        </div>
+                        <div class="bg-white/90 rounded border border-indigo-100 py-1">
+                            <span class="block text-[8px] font-bold text-indigo-800">夕2便</span>
+                            <span id="stat-afternoon_2" class="text-xs font-black text-indigo-900">0</span><span class="text-[8px] text-indigo-700 font-bold">人</span>
+                        </div>
+                        <div class="bg-white/90 rounded border border-indigo-100 py-1">
+                            <span class="block text-[8px] font-bold text-indigo-800">夕3便</span>
+                            <span id="stat-afternoon_3" class="text-xs font-black text-indigo-900">0</span><span class="text-[8px] text-indigo-700 font-bold">人</span>
+                        </div>
+                        <div class="bg-white/90 rounded border border-indigo-100 py-1">
+                            <span class="block text-[8px] font-bold text-indigo-800">夕4便</span>
+                            <span id="stat-afternoon_4" class="text-xs font-black text-indigo-900">0</span><span class="text-[8px] text-indigo-700 font-bold">人</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4つの便の乗車名簿リスト -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    
+                    <!-- 午前 1便 -->
+                    <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden flex flex-col min-h-[140px]">
+                        <div class="bg-amber-50 px-2.5 py-1.5 flex justify-between items-center border-b border-amber-100">
+                            <span class="font-bold text-amber-950 text-[10px] flex items-center space-x-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                <span>午前 1便 (08:00)</span>
+                            </span>
+                            <span class="text-[9px] font-bold text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded-full"><span id="count-morning_1">0</span>名</span>
+                        </div>
+                        <div id="list-morning_1" class="divide-y divide-slate-100 p-1 flex-grow overflow-y-auto max-h-[140px]">
+                            <!-- JS挿入 -->
+                        </div>
+                    </div>
+
+                    <!-- 午後 2便 (旧3便) -->
+                    <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden flex flex-col min-h-[140px]">
+                        <div class="bg-indigo-50/60 px-2.5 py-1.5 flex justify-between items-center border-b border-indigo-100">
+                            <span class="font-bold text-indigo-950 text-[10px] flex items-center space-x-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                                <span>午後 2便 (14:30)</span>
+                            </span>
+                            <span class="text-[9px] font-bold text-indigo-900 bg-indigo-100 px-1.5 py-0.5 rounded-full"><span id="count-afternoon_2">0</span>名</span>
+                        </div>
+                        <div id="list-afternoon_2" class="divide-y divide-slate-100 p-1 flex-grow overflow-y-auto max-h-[140px]">
+                            <!-- JS挿入 -->
+                        </div>
+                    </div>
+
+                    <!-- 午後 3便 (旧4便) -->
+                    <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden flex flex-col min-h-[140px]">
+                        <div class="bg-indigo-50/60 px-2.5 py-1.5 flex justify-between items-center border-b border-indigo-100">
+                            <span class="font-bold text-indigo-950 text-[10px] flex items-center space-x-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                                <span>午後 3便 (16:00)</span>
+                            </span>
+                            <span class="text-[9px] font-bold text-indigo-900 bg-indigo-100 px-1.5 py-0.5 rounded-full"><span id="count-afternoon_3">0</span>名</span>
+                        </div>
+                        <div id="list-afternoon_3" class="divide-y divide-slate-100 p-1 flex-grow overflow-y-auto max-h-[140px]">
+                            <!-- JS挿入 -->
+                        </div>
+                    </div>
+
+                    <!-- 午後 4便 (旧5便) -->
+                    <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden flex flex-col min-h-[140px]">
+                        <div class="bg-indigo-50/60 px-2.5 py-1.5 flex justify-between items-center border-b border-indigo-100">
+                            <span class="font-bold text-indigo-950 text-[10px] flex items-center space-x-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                                <span>午後 4便 (17:30)</span>
+                            </span>
+                            <span class="text-[9px] font-bold text-indigo-900 bg-indigo-100 px-1.5 py-0.5 rounded-full"><span id="count-afternoon_4">0</span>名</span>
+                        </div>
+                        <div id="list-afternoon_4" class="divide-y divide-slate-100 p-1 flex-grow overflow-y-auto max-h-[140px]">
+                            <!-- JS挿入 -->
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 各種テスト・リセットアクション -->
+                <div class="flex justify-between items-center pt-1.5 text-[9px] text-slate-500">
+                    <button onclick="injectSampleBookings()" class="text-indigo-650 hover:text-indigo-800 flex items-center space-x-0.5">
+                        <i data-lucide="sparkles" class="w-3 h-3"></i>
+                        <span>テスト用データを読込</span>
+                    </button>
+                    <button onclick="resetDayData()" class="text-red-500 hover:text-red-700 flex items-center space-x-0.5 font-bold">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        <span>本日の全申請を消去</span>
+                    </button>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white text-[11px] py-2 px-4 rounded-lg shadow-lg flex items-center space-x-1.5 z-50 pointer-events-none">
+        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-400" id="toast-icon"></i>
+        <span id="toast-message">申請が完了しました！</span>
+    </div>
+
+    <!-- フッター -->
+    <footer class="bg-slate-800 text-slate-400 py-3 text-center text-[8px] border-t border-slate-700 mt-auto">
+        <p>十文字中学校 通学バス運行管理システム</p>
+    </footer>
+
+    <!-- JavaScript ロジック -->
+    <script>
+        // --- 状態管理 (State) ---
+        // 午後便を afternoon_2, afternoon_3, afternoon_4 に変更
+        let state = {
+            bookings: {} // { "YYYY-MM-DD": [ { id, name, bus, checked: false } ] }
+        };
+
+        const BUS_KEYS = ['morning_1', 'afternoon_2', 'afternoon_3', 'afternoon_4'];
+        let selectedDateStr = "";
+
+        // --- DOM Elements ---
+        const targetDateInput = document.getElementById('target-date');
+        const bookingForm = document.getElementById('student-booking-form');
+
+        // --- 初期化 ---
+        window.onload = function() {
+            // 本日の日付をセット
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            selectedDateStr = `${year}-${month}-${day}`;
+            targetDateInput.value = selectedDateStr;
+
+            // ローカルストレージからロード
+            loadFromLocalStorage();
+
+            // イベント登録
+            targetDateInput.addEventListener('change', (e) => {
+                selectedDateStr = e.target.value;
+                renderApp();
+            });
+
+            bookingForm.addEventListener('submit', handleApplySubmit);
+
+            // ラジオボタンのコンテナーに枠色アクティブ切り替えを追加
+            setupRadioBorders();
+
+            // レンダリング
+            renderApp();
+            lucide.createIcons();
+        };
+
+        // --- 永存化 ---
+        function saveToLocalStorage() {
+            localStorage.setItem('jumonji_bus_state_v4', JSON.stringify(state));
+        }
+
+        function loadFromLocalStorage() {
+            const data = localStorage.getItem('jumonji_bus_state_v4');
+            if (data) {
+                try {
+                    state = JSON.parse(data);
+                    if (!state.bookings) state.bookings = {};
+                } catch (e) {
+                    console.error("データの読込に失敗しました", e);
+                }
+            }
+        }
+
+        // --- ラジオボタンのハイライト連動 ---
+        function setupRadioBorders() {
+            const radios = document.querySelectorAll('input[name="target-bus"]');
+            radios.forEach(radio => {
+                radio.addEventListener('change', () => {
+                    BUS_KEYS.forEach(key => {
+                        const lbl = document.getElementById(`label-${key}`);
+                        if (lbl) {
+                            lbl.classList.remove('border-indigo-600', 'bg-indigo-50/20', 'bg-amber-50/20', 'ring-1', 'ring-indigo-500');
+                            lbl.classList.add('border-slate-200');
+                        }
+                    });
+                    if (radio.checked) {
+                        const activeLabel = document.getElementById(`label-${radio.value}`);
+                        if (activeLabel) {
+                            activeLabel.classList.remove('border-slate-200');
+                            activeLabel.classList.add('border-indigo-600', 'ring-1', 'ring-indigo-500');
+                            if (radio.value.startsWith('morning')) {
+                                activeLabel.classList.add('bg-amber-50/40');
+                            } else {
+                                activeLabel.classList.add('bg-indigo-50/20');
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        // --- 申請送信処理 ---
+        function handleApplySubmit(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('student-name').value.trim();
+            const checkedRadio = document.querySelector('input[name="target-bus"]:checked');
+            
+            if (!checkedRadio) {
+                showToast("乗りたいバスを選択してください", "warning");
+                return;
+            }
+            const bus = checkedRadio.value;
+
+            if (!name) return;
+
+            // 日付ごとの配列初期化
+            if (!state.bookings[selectedDateStr]) {
+                state.bookings[selectedDateStr] = [];
+            }
+
+            // 同一便への重複チェック
+            const isDuplicate = state.bookings[selectedDateStr].some(b => b.name === name && b.bus === bus);
+            if (isDuplicate) {
+                showToast("すでにこの便に申請済みです！", "warning");
+                return;
+            }
+
+            // 新規予約を追加
+            const newBooking = {
+                id: 'b_' + Date.now(),
+                name: name,
+                bus: bus,
+                checked: false
+            };
+
+            state.bookings[selectedDateStr].push(newBooking);
+            saveToLocalStorage();
+
+            // フォームリセット
+            document.getElementById('student-name').value = '';
+            checkedRadio.checked = false;
+            BUS_KEYS.forEach(key => {
+                const lbl = document.getElementById(`label-${key}`);
+                if (lbl) {
+                    lbl.classList.remove('border-indigo-600', 'bg-indigo-50/20', 'bg-amber-50/20', 'ring-1', 'ring-indigo-500');
+                    lbl.classList.add('border-slate-200');
+                }
+            });
+
+            // 申請完了トースト
+            showToast("乗車申請を受け付けました！");
+            renderApp();
+        }
+
+        // --- 乗車チェックトグル ---
+        function toggleCheck(id) {
+            const dayList = state.bookings[selectedDateStr] || [];
+            const booking = dayList.find(b => b.id === id);
+            if (booking) {
+                booking.checked = !booking.checked;
+                saveToLocalStorage();
+                renderApp();
+            }
+        }
+
+        // --- 予約のキャンセル ---
+        function deleteBooking(id) {
+            const dayList = state.bookings[selectedDateStr] || [];
+            const booking = dayList.find(b => b.id === id);
+            if (!booking) return;
+
+            if (confirm(`${booking.name} さんの申請を取り消しますか？`)) {
+                state.bookings[selectedDateStr] = dayList.filter(b => b.id !== id);
+                saveToLocalStorage();
+                renderApp();
+                showToast("申請を取り消しました");
+            }
+        }
+
+        // --- 1日データをすべてクリア ---
+        function resetDayData() {
+            if (confirm("本日のすべての予定データを消去しますか？")) {
+                state.bookings[selectedDateStr] = [];
+                saveToLocalStorage();
+                renderApp();
+                showToast("データをリセットしました");
+            }
+        }
+
+        // --- テスト用サンプルデータの投入 (午後2, 3, 4便に合わせて最適化) ---
+        function injectSampleBookings() {
+            if (confirm("テスト用の申請者サンプル名簿を読込しますか？")) {
+                const samples = [
+                    { id: "sm_1", name: "佐藤 朋子", bus: "morning_1", checked: false },
+                    { id: "sm_2", name: "鈴木 麻衣", bus: "morning_1", checked: true },
+                    { id: "sm_3", name: "高橋 結衣", bus: "morning_1", checked: false },
+                    { id: "sm_4", name: "渡辺 陽菜", bus: "afternoon_2", checked: false },
+                    { id: "sm_5", name: "田中 咲希", bus: "afternoon_2", checked: true },
+                    { id: "sm_6", name: "小林 愛菜", bus: "afternoon_3", checked: false },
+                    { id: "sm_7", name: "伊藤 千尋", bus: "afternoon_3", checked: false },
+                    { id: "sm_8", name: "中村 美咲", bus: "afternoon_4", checked: false },
+                    { id: "sm_9", name: "加藤 彩花", bus: "afternoon_4", checked: false },
+                    { id: "sm_10", name: "木村 実優", bus: "afternoon_4", checked: false }
+                ];
+
+                if (!state.bookings[selectedDateStr]) {
+                    state.bookings[selectedDateStr] = [];
+                }
+
+                state.bookings[selectedDateStr] = [...state.bookings[selectedDateStr], ...samples];
+                saveToLocalStorage();
+                renderApp();
+                showToast("テストデータを追加しました");
+            }
+        }
+
+        // --- トースト通知 ---
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMessage.textContent = message;
+
+            if (type === "success") {
+                toastIcon.setAttribute('data-lucide', 'check-circle');
+                toastIcon.className = "w-4 h-4 text-emerald-400";
+            } else {
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+                toastIcon.className = "w-4 h-4 text-rose-400";
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2500);
+        }
+
+        // --- 全体レンダリング ---
+        function renderApp() {
+            const dayBookings = state.bookings[selectedDateStr] || [];
+
+            // 各便の集計
+            const stats = {
+                morning_1: 0,
+                afternoon_2: 0,
+                afternoon_3: 0,
+                afternoon_4: 0
+            };
+
+            dayBookings.forEach(b => {
+                if (stats[b.bus] !== undefined) {
+                    stats[b.bus]++;
+                }
+            });
+
+            // 統計表示更新
+            BUS_KEYS.forEach(key => {
+                const statEl = document.getElementById(`stat-${key}`);
+                const countEl = document.getElementById(`count-${key}`);
+                if (statEl) statEl.textContent = stats[key];
+                if (countEl) countEl.textContent = stats[key];
+            });
+
+            // 便リストのレンダリング
+            BUS_KEYS.forEach(busKey => {
+                const listEl = document.getElementById(`list-${busKey}`);
+                const listData = dayBookings.filter(b => b.bus === busKey);
+
+                if (!listEl) return;
+
+                if (listData.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="text-slate-400 text-[10px] text-center py-4 flex flex-col items-center justify-center">
+                            <span>なし</span>
+                        </div>
+                    `;
+                } else {
+                    listEl.innerHTML = '';
+                    listData.forEach(rider => {
+                        const row = document.createElement('div');
+                        row.className = "flex items-center justify-between py-1.5 px-2 hover:bg-slate-50 transition rounded-md text-xs";
+
+                        // チェックボックスのアイコン
+                        const checkIcon = rider.checked ? 'check-square' : 'square';
+                        const checkColor = rider.checked ? 'text-indigo-600' : 'text-slate-300';
+                        const textStyle = rider.checked ? 'line-through text-slate-400' : 'text-slate-800 font-medium';
+
+                        row.innerHTML = `
+                            <div class="flex items-center space-x-2 flex-grow min-w-0">
+                                <!-- チェックボックスボタン -->
+                                <button onclick="toggleCheck('${rider.id}')" class="focus:outline-none transition ${checkColor}">
+                                    <i data-lucide="${checkIcon}" class="w-4 h-4"></i>
+                                </button>
+                                <span class="truncate ${textStyle}">
+                                    ${rider.name}
+                                </span>
+                            </div>
+                            <div class="flex items-center">
+                                <button onclick="deleteBooking('${rider.id}')" class="text-slate-300 hover:text-red-500 p-0.5 transition" title="取り消し">
+                                    <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        `;
+                        listEl.appendChild(row);
+                    });
+                }
+            });
+
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
